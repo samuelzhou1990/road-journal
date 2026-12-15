@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf9f5">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>湖与公路 · Road Journal</title>
+<style>
+body{margin:0;min-height:90svh;display:grid;place-content:center;background:#faf9f5;color:#123d35;font:16px/1.65 -apple-system,"PingFang SC",sans-serif;text-align:center}
+main{max-width:28em;padding:30px}img{border-radius:19px}h1{font:600 32px/1.3 "Songti SC",serif}p{color:#566a60}button{background:#12493f;color:white;border:0;padding:12px 25px;border-radius:25px;font:inherit;cursor:pointer}
+</style></head><body>
+<main><img src="icon-192.png" width="72" height="72" alt=""><h1>湖与公路</h1>
+<p id="progress" role="status">正在打开旅行手册…</p><button hidden onclick="location.reload()">重新打开</button>
+<noscript>请使用支持 JavaScript 的浏览器。</noscript></main>
+<script>
+(async()=>{
+const label=document.getElementById('progress')
+const show=t=>{label.textContent=t;document.querySelector('button').hidden=false}
+const trip=location.hash.slice(1).split('/')[0]||(()=>{try{return localStorage.getItem('journal-link')}catch{return ''}})()
+if(!/^[a-z0-9]{24}$/.test(trip||'')){show('请打开完整分享链接，或扫描旅行手册的二维码。');return}
+if(!crypto.subtle){show('请用 Safari 或 Chrome 打开完整的 HTTPS 链接。');return}
+const filename='./book-02bae8646cf9.bin',cacheName='road-journal-3af4e23b469fc9'
+let bytes
+try{
+ let bucket
+ try{bucket=await caches.open(cacheName)}catch{}
+ const cached=await bucket?.match(filename)
+ if(cached)bytes=await cached.arrayBuffer()
+ else{
+   const res=await fetch(filename,{referrerPolicy:'no-referrer'})
+   if(!res.ok)throw Error('unavailable')
+   bytes=await res.arrayBuffer()
+   if(bucket)try{await bucket.put(filename,new Response(bytes))}catch{}
+ }
+}catch{show('尚未完整保存。首次打开需要联网，请稍后重试。');return}
+let raw
+try{
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('journal/v1/'+trip))
+ const key=await crypto.subtle.importKey('raw',digest,'AES-GCM',false,['decrypt'])
+ raw=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12)))
+}catch{show('请检查分享链接是否完整，或重新扫码。');return}
+try{localStorage.setItem('journal-link',trip)}catch{}
+if(!location.hash)history.replaceState(null,'','#'+trip)
+const onlineHead=`<meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="南岛行记">
+<style>
+#netState{position:fixed;z-index:8;left:50%;top:calc(11px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:92vw;border-radius:22px;background:#12483f;color:#fff;font:500 13px/1.55 -apple-system,sans-serif;padding:9px 17px;box-shadow:0 3px 16px #03251f24}
+#netState[hidden]{display:none}
+.readyNote{display:block;font-size:12px;margin-top:4px;color:#195246}
+</style>`
+const online=raw
+ .replace("img-src data: blob:","img-src 'self' data: blob:")
+ .replace("connect-src 'none'","connect-src 'self'; worker-src 'self'; manifest-src 'self'")
+ .replace('</head>',onlineHead+'</head>')
+ .replace('<main id="page">','<button type="button" id="netState" role="status" hidden></button><main id="page">')
+ .replace("const hash='#'+v","const hash='#'+window.journalId+'/'+v")
+ .replace('const m=location.hash.match',"const m=location.hash.replace('#'+window.journalId+'/','#').match")
+ .replace("const doc=document.documentElement.cloneNode(true)","saving(window.journalFile,'South-Island-2027.html','text/html;charset=utf-8');break;const doc=document.documentElement.cloneNode(true)")
+ .replace('function header(){','function header(){queueMicrotask(window.showStorage);')
+document.open()
+window.journalFile=raw;window.journalId=trip
+let ready=false
+window.showStorage=()=>{
+ const parent=document.querySelector('footer span')
+ if(!parent)return
+ const note=parent.querySelector('.readyNote')||document.createElement('small')
+ note.className='readyNote'
+ note.textContent=document.documentElement.lang==='en'?(ready?'Available offline on this device':'Use Save offline copy as a backup'):(ready?'本机已保存，可离线打开':'可点「保存离线版」下载副本')
+ parent.append(note)
+}
+document.write(online)
+document.close()
+const tip=document.getElementById('netState')
+function status(text){if(!tip)return;tip.textContent=text;tip.hidden=false;tip.onclick=()=>tip.hidden=true;setTimeout(()=>tip.hidden=true,3600)}
+let old=false
+try{old=localStorage.getItem('journal-ready')===cacheName}catch{}
+try{
+ if(!navigator.serviceWorker)throw Error()
+ await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+ await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(reject,40000))])
+ const cache=await caches.open(cacheName)
+ ready=(await Promise.all(['./','./app.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png',filename].map(k=>cache.match(k)))).every(Boolean)
+ if(!ready)throw Error()
+ window.showStorage()
+ if(!old)status('已保存到本机，断网也能打开')
+ else if(!navigator.onLine)status('离线浏览中')
+ try{localStorage.setItem('journal-ready',cacheName)}catch{}
+}catch{status('请用页底「保存离线版」留一份本地副本')}
+})()
+</script></body></html>
