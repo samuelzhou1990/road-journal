@@ -33,7 +33,7 @@ try{
  else{
    const res=await fetch(filename,{referrerPolicy:'no-referrer'})
    if(!res.ok)throw Error('unavailable')
-   const length=Number(res.headers.get('content-length'))||5753104
+   const length=5753104
    if(res.body && res.body.getReader){
      const reader=res.body.getReader(),chunks=[]
      let size=0,last=-1
