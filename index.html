@@ -23,7 +23,7 @@ const show=t=>{bar.hidden=true;hint.textContent='';label.textContent=t;document.
 const trip=location.hash.slice(1).split('/')[0]||(()=>{try{return localStorage.getItem('journal-link')}catch{return ''}})()
 if(!/^[a-z0-9]{24}$/.test(trip||'')){show('请打开完整分享链接，或扫描旅行手册的二维码。');return}
 if(!crypto.subtle){show('请用 Safari 或 Chrome 打开完整的 HTTPS 链接。');return}
-const filename='./book-02bae8646cf9.bin',cacheName='road-journal-3af4e23b469fc9'
+const filename='./book-50b326527bfd.bin',cacheName='road-journal-50b326527bfd'
 let bytes
 try{
  let bucket
@@ -33,7 +33,7 @@ try{
  else{
    const res=await fetch(filename,{referrerPolicy:'no-referrer'})
    if(!res.ok)throw Error('unavailable')
-   const length=5753104
+   const length=5761107
    if(res.body && res.body.getReader){
      const reader=res.body.getReader(),chunks=[]
      let size=0,last=-1
